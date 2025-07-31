@@ -1,30 +1,21 @@
-CREATE TABLE IF NOT EXISTS settings_table (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    docker_tls_cert TEXT NOT NULL DEFAULT '',
-    stacks_directory TEXT NOT NULL,
-    auto_update BOOLEAN NOT NULL DEFAULT 0,
-    auto_update_interval INTEGER NOT NULL DEFAULT 300,
-    polling_enabled BOOLEAN NOT NULL DEFAULT 1,
-    polling_interval INTEGER NOT NULL DEFAULT 5,
-    prune_mode TEXT,
-    registry_credentials TEXT NOT NULL DEFAULT '[]',
-    template_registries TEXT NOT NULL DEFAULT '[]',
-    auth TEXT NOT NULL,
-    onboarding TEXT,
-    base_server_url TEXT,
-    maturity_threshold_days INTEGER NOT NULL DEFAULT 30,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL,
+    type TEXT NOT NULL DEFAULT 'string',
+    isPublic BOOLEAN DEFAULT FALSE NOT NULL,
+    isInternal BOOLEAN DEFAULT FALSE NOT NULL,
+    createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updatedAt DATETIME
 );
 
 CREATE TABLE IF NOT EXISTS users_table (
     id TEXT PRIMARY KEY,
     username TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL DEFAULT '',
+    password_hash TEXT NOT NULL,
     display_name TEXT,
     email TEXT,
     roles TEXT NOT NULL DEFAULT '[]',
-    require_password_change BOOLEAN NOT NULL DEFAULT 0,
+    require_password_change BOOLEAN NOT NULL DEFAULT false,
     oidc_subject_id TEXT,
     last_login DATETIME,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -39,7 +30,7 @@ CREATE TABLE IF NOT EXISTS user_sessions_table (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_accessed DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     expires_at DATETIME,
-    is_active BOOLEAN NOT NULL DEFAULT 1,
+    is_active BOOLEAN NOT NULL DEFAULT true,
     updated_at DATETIME,
     FOREIGN KEY (user_id) REFERENCES users_table(id) ON DELETE CASCADE
 );
@@ -49,13 +40,13 @@ CREATE TABLE IF NOT EXISTS stacks_table (
     name TEXT NOT NULL,
     dir_name TEXT UNIQUE,
     path TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'unknown',
+    status TEXT NOT NULL,
     service_count INTEGER NOT NULL DEFAULT 0,
     running_count INTEGER NOT NULL DEFAULT 0,
-    auto_update BOOLEAN NOT NULL DEFAULT 0,
-    is_external BOOLEAN NOT NULL DEFAULT 0,
-    is_legacy BOOLEAN NOT NULL DEFAULT 0,
-    is_remote BOOLEAN NOT NULL DEFAULT 0,
+    auto_update BOOLEAN NOT NULL DEFAULT false,
+    is_external BOOLEAN NOT NULL DEFAULT false,
+    is_legacy BOOLEAN NOT NULL DEFAULT false,
+    is_remote BOOLEAN NOT NULL DEFAULT false,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME
 );
@@ -66,7 +57,7 @@ CREATE TABLE IF NOT EXISTS environments (
     api_url TEXT NOT NULL,
     description TEXT,
     status TEXT NOT NULL DEFAULT 'offline',
-    enabled BOOLEAN NOT NULL DEFAULT 1,
+    enabled BOOLEAN NOT NULL DEFAULT true,
     last_seen DATETIME,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME
@@ -95,13 +86,14 @@ CREATE TABLE IF NOT EXISTS images_table (
     id TEXT PRIMARY KEY,
     repo_tags TEXT,
     repo_digests TEXT,
-    size INTEGER NOT NULL DEFAULT 0,
+    size INTEGER NOT NULL,
     virtual_size INTEGER NOT NULL DEFAULT 0,
     labels TEXT,
-    created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    repo TEXT NOT NULL DEFAULT '',
-    tag TEXT NOT NULL DEFAULT '',
-    in_use BOOLEAN NOT NULL DEFAULT 0,
+    created DATETIME NOT NULL,
+    repo TEXT,
+    tag TEXT,
+    in_use BOOLEAN NOT NULL DEFAULT false,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME
 );
 
@@ -112,7 +104,7 @@ CREATE TABLE IF NOT EXISTS volumes_table (
     labels TEXT,
     scope TEXT NOT NULL,
     options TEXT,
-    in_use BOOLEAN NOT NULL DEFAULT 0,
+    in_use BOOLEAN NOT NULL DEFAULT false,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME
 );
@@ -122,9 +114,9 @@ CREATE TABLE IF NOT EXISTS networks_table (
     name TEXT NOT NULL UNIQUE,
     driver TEXT NOT NULL,
     scope TEXT NOT NULL,
-    internal BOOLEAN NOT NULL DEFAULT 0,
-    attachable BOOLEAN NOT NULL DEFAULT 0,
-    ingress BOOLEAN NOT NULL DEFAULT 0,
+    internal BOOLEAN NOT NULL DEFAULT false,
+    attachable BOOLEAN NOT NULL DEFAULT false,
+    ingress BOOLEAN NOT NULL DEFAULT false,
     ipam TEXT,
     labels TEXT,
     options TEXT,
@@ -132,46 +124,41 @@ CREATE TABLE IF NOT EXISTS networks_table (
     updated_at DATETIME
 );
 
-CREATE TABLE IF NOT EXISTS image_maturity_table (
+CREATE TABLE IF NOT EXISTS image_update_table (
     id TEXT PRIMARY KEY,
     repository TEXT NOT NULL,
     tag TEXT NOT NULL,
-    current_version TEXT NOT NULL DEFAULT '',
+    has_update BOOLEAN NOT NULL DEFAULT false,
+    update_type TEXT,
+    current_version TEXT NOT NULL,
     latest_version TEXT,
-    status TEXT NOT NULL,
-    updates_available BOOLEAN NOT NULL DEFAULT 0,
-    current_image_date DATETIME,
-    latest_image_date DATETIME,
-    days_since_creation INTEGER,
-    registry_domain TEXT,
-    is_private_registry BOOLEAN NOT NULL DEFAULT 0,
-    last_checked DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    check_count INTEGER NOT NULL DEFAULT 0,
+    current_digest TEXT,
+    latest_digest TEXT,
+    check_time DATETIME NOT NULL,
+    response_time_ms INTEGER NOT NULL DEFAULT 0,
     last_error TEXT,
-    response_time_ms INTEGER,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME,
-    FOREIGN KEY (id) REFERENCES images_table(id) ON DELETE CASCADE
+    updated_at DATETIME
 );
 
 CREATE TABLE IF NOT EXISTS template_registries (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     url TEXT NOT NULL UNIQUE,
-    enabled BOOLEAN NOT NULL DEFAULT 1,
-    description TEXT NOT NULL DEFAULT '',
+    enabled BOOLEAN NOT NULL DEFAULT true,
+    description TEXT,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at DATETIME
 );
 
 CREATE TABLE IF NOT EXISTS compose_templates (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
-    description TEXT NOT NULL DEFAULT '',
-    content TEXT NOT NULL,
+    description TEXT,
+    content TEXT,
     env_content TEXT,
-    is_custom BOOLEAN NOT NULL DEFAULT 1,
-    is_remote BOOLEAN NOT NULL DEFAULT 0,
+    is_custom BOOLEAN NOT NULL DEFAULT true,
+    is_remote BOOLEAN NOT NULL DEFAULT false,
     registry_id TEXT,
     meta_version TEXT,
     meta_author TEXT,
@@ -182,7 +169,7 @@ CREATE TABLE IF NOT EXISTS compose_templates (
     meta_icon_url TEXT,
     meta_updated_at TEXT,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME,
     FOREIGN KEY (registry_id) REFERENCES template_registries(id) ON DELETE SET NULL
 );
 
@@ -192,25 +179,38 @@ CREATE TABLE IF NOT EXISTS container_registries (
     username TEXT NOT NULL,
     token TEXT NOT NULL,
     description TEXT,
-    insecure BOOLEAN NOT NULL DEFAULT 0,
-    enabled BOOLEAN NOT NULL DEFAULT 1,
+    insecure BOOLEAN NOT NULL DEFAULT false,
+    enabled BOOLEAN NOT NULL DEFAULT true,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at DATETIME
 );
 
-CREATE INDEX IF NOT EXISTS idx_users_username ON users_table(username);
+CREATE TABLE IF NOT EXISTS auto_update_records (
+    id TEXT PRIMARY KEY,
+    resource_id TEXT NOT NULL,
+    resource_type TEXT NOT NULL,
+    resource_name TEXT NOT NULL,
+    status TEXT NOT NULL,
+    start_time DATETIME NOT NULL,
+    end_time DATETIME,
+    update_available BOOLEAN NOT NULL DEFAULT false,
+    update_applied BOOLEAN NOT NULL DEFAULT false,
+    old_image_versions TEXT,
+    new_image_versions TEXT,
+    error TEXT,
+    details TEXT,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME
+);
+
+CREATE INDEX IF NOT EXISTS idx_settings_key ON settings(key);
+CREATE INDEX IF NOT EXISTS idx_settings_ispublic ON settings(isPublic);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions_table(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_token ON user_sessions_table(token);
 CREATE INDEX IF NOT EXISTS idx_containers_stack_id ON containers_table(stack_id);
-CREATE INDEX IF NOT EXISTS idx_containers_name ON containers_table(name);
-CREATE INDEX IF NOT EXISTS idx_containers_image ON containers_table(image);
-CREATE INDEX IF NOT EXISTS idx_containers_status ON containers_table(status);
-CREATE INDEX IF NOT EXISTS idx_containers_state ON containers_table(state);
 CREATE INDEX IF NOT EXISTS idx_images_repo ON images_table(repo);
 CREATE INDEX IF NOT EXISTS idx_images_tag ON images_table(tag);
-CREATE INDEX IF NOT EXISTS idx_images_in_use ON images_table(in_use);
-CREATE INDEX IF NOT EXISTS idx_stacks_name ON stacks_table(name);
-CREATE INDEX IF NOT EXISTS idx_stacks_status ON stacks_table(status);
-CREATE INDEX IF NOT EXISTS idx_image_maturity_repository ON image_maturity_table(repository);
-CREATE INDEX IF NOT EXISTS idx_image_maturity_tag ON image_maturity_table(tag);
-CREATE INDEX IF NOT EXISTS idx_image_maturity_status ON image_maturity_table(status);
+CREATE INDEX IF NOT EXISTS idx_image_update_repository ON image_update_table(repository);
+CREATE INDEX IF NOT EXISTS idx_image_update_tag ON image_update_table(tag);
+CREATE INDEX IF NOT EXISTS idx_auto_update_resource_id ON auto_update_records(resource_id);
+CREATE INDEX IF NOT EXISTS idx_auto_update_start_time ON auto_update_records(start_time);
