@@ -108,7 +108,7 @@ jobs:
           provenance: true
 
       - name: Upload SBOM artifact (${{ matrix.display }})
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           path: sbom-output/${{ matrix.target }}
           name: SBOM-${{ matrix.target }}
