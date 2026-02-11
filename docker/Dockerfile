@@ -14,7 +14,7 @@ ENV BUILD_PATH=dist
 RUN pnpm -C frontend build
 
 # Stage 2: Build Backend
-FROM --platform=$BUILDPLATFORM golang:1.25-trixie AS backend-builder
+FROM --platform=$BUILDPLATFORM golang:1.26-trixie AS backend-builder
 ARG TARGETARCH
 ARG BUILD_TAGS
 WORKDIR /build
